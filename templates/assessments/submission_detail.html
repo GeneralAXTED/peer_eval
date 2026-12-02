@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Submission Detail — PeerEval{% endblock %}
+{% block content %}
+<div class="card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-start">
+    <div>
+      <a href="{% url 'courses:assignment_detail' submission.assignment.pk %}" class="text-decoration-none small">&larr; {{ submission.assignment.title }}</a>
+      <h3 class="fw-bold mt-1">
+        Submission by {% if is_instructor or is_author %}{{ submission.author.get_full_name|default:submission.author.username }}{% else %}Anonymous Peer{% endif %}
+      </h3>
+      <p class="text-muted small mb-0">Submitted {{ submission.submitted_at|date:"M d, Y H:i" }}</p>
+    </div>
+    <div class="text-end">
+      <div class="small text-muted">Final Peer Score</div>
+      {% if submission.final_score is not None %}
+        <span class="badge bg-success fs-4">{{ submission.final_score }}</span>
+      {% else %}
+        <span class="badge bg-secondary">Awaiting Reviews</span>
+      {% endif %}
+    </div>
+  </div>
+  <hr>
+  <div class="mb-3" style="white-space: pre-wrap;">{{ submission.content }}</div>
+  {% if submission.reference_url %}
+    <p class="mb-1"><strong>Reference Link:</strong> <a href="{{ submission.reference_url }}" target="_blank" rel="noopener">{{ submission.reference_url }}</a></p>
+  {% endif %}
+  {% if submission.file %}
+    <p class="mb-0"><strong>Attachment:</strong> <a href="{{ submission.file.url }}" target="_blank">Download File</a></p>
+  {% endif %}
+</div>
+
+<h4 class="fw-bold mb-3">Peer Evaluations ({{ completed_reviews.count }})</h4>
+{% for ra in completed_reviews %}
+  {% with rev=ra.review %}
+  <div class="card p-4 mb-3 {% if rev.is_flagged %}border border-danger{% endif %}">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        <strong>
+          {% if submission.assignment.is_anonymous and not is_instructor %}
+            Anonymous Reviewer #{{ forloop.counter }}
+          {% else %}
+            {{ ra.reviewer.get_full_name|default:ra.reviewer.username }}
+          {% endif %}
+        </strong>
+        {% if rev.is_flagged %}<span class="badge bg-danger ms-2">Flagged</span>{% endif %}
+        {% if rev.is_helpful %}<span class="badge bg-warning text-dark ms-2"><i class="bi bi-hand-thumbs-up-fill"></i> Helpful</span>{% endif %}
+      </div>
+      <span class="badge bg-primary fs-6">Score: {{ rev.total_score }}</span>
+    </div>
+
+    <div class="row g-2 mb-3">
+      {% for cs in rev.criterion_scores.all %}
+        <div class="col-md-6">
+          <div class="border rounded p-2 bg-light small">
+            <div class="d-flex justify-content-between fw-semibold">
+              <span>{{ cs.criterion.title }}</span>
+              <span>{{ cs.score }} / {{ cs.criterion.max_score }}</span>
+            </div>
+            {% if cs.comment %}<div class="text-muted mt-1">{{ cs.comment }}</div>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <p class="mb-1"><strong>Overall:</strong> {{ rev.overall_comment }}</p>
+    {% if rev.strengths %}<p class="mb-1 text-success small"><strong>Strengths:</strong> {{ rev.strengths }}</p>{% endif %}
+    {% if rev.improvements %}<p class="mb-2 text-secondary small"><strong>Improvements:</strong> {{ rev.improvements }}</p>{% endif %}
+
+    {% if is_author and not rev.is_flagged %}
+      <div class="d-flex gap-2 mt-2">
+        {% if rev.is_helpful is None %}
+          <form method="post" action="{% url 'assessments:mark_helpful' rev.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-hand-thumbs-up me-1"></i>Helpful (+5 Rep)</button>
+          </form>
+        {% endif %}
+        <button class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#flag-{{ rev.pk }}">
+          <i class="bi bi-flag me-1"></i>Flag Review
+        </button>
+      </div>
+      <div class="collapse mt-2" id="flag-{{ rev.pk }}">
+        <form method="post" action="{% url 'assessments:flag_review' rev.pk %}">
+          {% csrf_token %}
+          <textarea name="flag_reason" rows="2" class="form-control mb-2" placeholder="Why is this review unfair?" required></textarea>
+          <button type="submit" class="btn btn-sm btn-danger">Submit Flag</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+  {% endwith %}
+{% empty %}
+  <div class="card p-4 text-muted">No peer reviews have been completed yet.</div>
+{% endfor %}
+{% endblock %}

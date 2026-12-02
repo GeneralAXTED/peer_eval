@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Evaluate Peer — PeerEval{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <span class="badge bg-secondary align-self-start mb-2">
+        {% if assignment.is_anonymous %}Anonymous Peer Submission{% else %}{{ submission.author.username }}'s Submission{% endif %}
+      </span>
+      <h4 class="fw-bold">{{ assignment.title }}</h4>
+      <hr>
+      <div class="mb-3" style="white-space: pre-wrap;">{{ submission.content }}</div>
+      {% if submission.reference_url %}
+        <p class="mb-1"><strong>Reference Link:</strong> <a href="{{ submission.reference_url }}" target="_blank" rel="noopener">{{ submission.reference_url }}</a></p>
+      {% endif %}
+      {% if submission.file %}
+        <p class="mb-0"><strong>Attachment:</strong> <a href="{{ submission.file.url }}" target="_blank">Download File</a></p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h4 class="fw-bold mb-3">Your Evaluation</h4>
+      <form method="post">
+        {% csrf_token %}
+        {% for c in criteria %}
+          <div class="border rounded p-3 mb-3 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="fw-bold mb-0">{{ c.title }}</label>
+              <span class="badge bg-primary">Max: {{ c.max_score }} (Weight: {{ c.weight }})</span>
+            </div>
+            {% if c.description %}<p class="small text-muted mb-2">{{ c.description }}</p>{% endif %}
+            <div class="row g-2">
+              <div class="col-4">
+                <input type="number" step="0.5" min="0" max="{{ c.max_score }}" name="criterion_{{ c.id }}" class="form-control form-control-sm" placeholder="Score" required>
+              </div>
+              <div class="col-8">
+                <input type="text" name="comment_{{ c.id }}" class="form-control form-control-sm" placeholder="Criterion comment (optional)">
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary w-100">Submit Peer Evaluation</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('textarea').forEach(el => el.classList.add('form-control'));
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Profile — PeerEval{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="avatar-circle" style="width:60px;height:60px;font-size:1.4rem;">{{ profile_user.initials }}</div>
+        <div>
+          <h3 class="mb-0 fw-bold">{{ profile_user.get_full_name|default:profile_user.username }}</h3>
+          <span class="badge bg-primary">{{ profile_user.get_role_display }}</span>
+          <span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> Reputation: {{ profile_user.reputation_score }}</span>
+        </div>
+      </div>
+      <p class="text-muted mb-1"><strong>Username:</strong> {{ profile_user.username }}</p>
+      <p class="text-muted mb-1"><strong>Email:</strong> {{ profile_user.email }}</p>
+      <hr>
+      <h6>Bio</h6>
+      <p class="mb-0">{{ profile_user.bio|default:"No bio provided yet." }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
